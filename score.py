@@ -121,4 +121,5 @@ def delete_score(score_id:int, db: sqlite3.Connection =Depends(get_db)):
 #确认服务器存活
 @app.get("/health")
 def health():
+   #raise RuntimeError("测试崩溃")
    return {"status":"ok"}
