@@ -1,10 +1,22 @@
+import logging
+from contextlib import asynccontextmanager
+from fastapi.responses import JSONResponse
 from fastapi import FastAPI
 import sqlite3
 from typing import List 
-from fastapi import Depends,HTTPException,Query
-DB_PATH="scores.db"
+from fastapi import Depends,HTTPException,Query,Request
+
 from pydantic import BaseModel, Field
-app = FastAPI()
+
+#配置日志
+logging.basicConfig(
+      level= logging.INFO,
+      format="%(asctime)s [%(levelname)s] %(message)s",
+
+)
+logger = logging.getLogger("score_api")
+DB_PATH="scores.db"
+
 #建表
 def init_db():
    with sqlite3.connect(DB_PATH) as conn:
@@ -16,7 +28,24 @@ def init_db():
       created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
       ) 
       """)
-init_db()
+
+@asynccontextmanager
+async def lifespan(app:FastAPI):
+
+   init_db()
+   logger.info("数据库初始化完成,服务启动")
+   yield
+   logger.info("服务正在关闭")
+app = FastAPI(lifespan=lifespan)
+@app.exception_handler(Exception) 
+def global_exception_handler(request: Request, exc: Exception):
+   logger.exception("请求 %s %s 未发生异常处理",request.method, request.url.path)
+   return JSONResponse(
+      status_code=500,
+      content={"detail":"服务器内部错误，请稍后重试"},
+
+   )
+
 #准备连接
 def get_db():
    conn =sqlite3.connect(DB_PATH, check_same_thread=False)
@@ -51,6 +80,7 @@ def submit(t:ScoreIN,db: sqlite3 .Connection = Depends(get_db)):
    
      )   
    db.commit()
+   logger.info("新增分数记录 id=%s, name=%s, score=%s", cur.lastrowid, t.name, t.score)
    return {"ok":True,"id": cur.lastrowid}
  
 @app.get("/leaderboard",response_model=List[LeaderboardItem])
@@ -78,11 +108,13 @@ def updata_score(
    if cur.rowcount == 0:
       raise HTTPException (status_code=404, detail="Score record not found")
    return {"ok":True ,"id":score_id}   
+
 @app.delete("/score/{score_id}",response_model=SubmitResp)
 def delete_score(score_id:int, db: sqlite3.Connection =Depends(get_db)):
    cur= db.execute("DELETE FROM scores WHERE id =?", (score_id,))
    db.commit()
    if cur.rowcount == 0:
+      logger.warning("尝试删除不存在的记录, id=%s ",score_id)
       raise HTTPException(status_code= 404, detail="score record not found ")
    return{"ok": True,"id":score_id}
 

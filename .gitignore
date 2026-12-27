@@ -10,3 +10,6 @@ venv/
 
 # VSCode 临时文件
 tempCodeRunnerFile.py
+
+# WorkBuddy 工作数据
+.workbuddy/
