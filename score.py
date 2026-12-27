@@ -28,15 +28,16 @@ def init_db():
       created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
       ) 
       """)
-
+#生命周期
 @asynccontextmanager
 async def lifespan(app:FastAPI):
 
    init_db()
    logger.info("数据库初始化完成,服务启动")
-   yield
+   yield  #暂停线
    logger.info("服务正在关闭")
 app = FastAPI(lifespan=lifespan)
+#异常处理
 @app.exception_handler(Exception) 
 def global_exception_handler(request: Request, exc: Exception):
    logger.exception("请求 %s %s 未发生异常处理",request.method, request.url.path)
@@ -74,7 +75,7 @@ class LeaderboardItem(BaseModel):
 @app.post("/score",response_model=SubmitResp,status_code=201)
 #拿到连接
 def submit(t:ScoreIN,db: sqlite3 .Connection = Depends(get_db)):
-  
+  #cur: 执行的回执单
    cur = db.execute("INSERT INTO scores (name,score)VALUES(?,?)",
    (t.name,t.score),
    

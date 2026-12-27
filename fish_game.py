@@ -46,7 +46,7 @@ BEHAVIOR_NAMES = {
     "erratic": "Erratic",
     "sinker":  "Sinker",
 }
-name = "jcak"
+name = "jack"
 
 
 class FishGame:
@@ -167,8 +167,13 @@ class FishGame:
                 self.game_over = True
                 self.caught = True
                 self.score =  fish["difficulty"]*fish["length"]
-                requests.post("http://127.0.0.1:8000/score",
-              json={"name": "某玩家", "score": 450})
+                try:
+                   requests.post("http://127.0.0.1:8000/score",
+                   json={"name": name, "score": self.score},
+                   timeout= 2,
+                 )
+                except requests.RequestException as e:
+                    print("提交分数:",e)   
 
 
                 self.state = "GAMEOVER"
