@@ -1,0 +1,12 @@
+# Python
+__pycache__/
+*.pyc
+venv/
+.env
+
+# 数据库文件（本地运行时生成）
+*.db
+*.sqlite3
+
+# VSCode 临时文件
+tempCodeRunnerFile.py

@@ -1,0 +1,12 @@
+{
+    // 本项目使用的 Python：项目里的虚拟环境
+    "python.defaultInterpreterPath": "C:\\Users\\余华东\\WorkBuddy\\workbuddy\\2026-12-09-21-25-23\\python-learning-2\\venv\\Scripts\\python.exe",
+
+    // 用 Code Runner 的运行按钮时，在下方终端里跑（这样 input() 才能敲键盘）
+    "code-runner.runInTerminal": true,
+    "code-runner.saveFileBeforeRun": true,
+    "code-runner.fileDirectoryAsCwd": true,
+
+    // 新开终端时自动激活虚拟环境
+    "python.terminal.activateEnvironment": true
+}
