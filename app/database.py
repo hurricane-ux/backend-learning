@@ -16,6 +16,19 @@ def init_db():
                 created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
             )
         """)
+        #user 表
+        conn.execute("""
+        CREATE TABLE IF NOT EXISTS users(
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        username TEXT NOT NULL UNIQUE,
+        password_hash TEXT NOT NULL,
+        created_at TEXT NUO NULL DEFAULT CURRENT_TIMETIANMP
+        
+        
+        )
+        
+        
+        """)
 
 
 def get_db():

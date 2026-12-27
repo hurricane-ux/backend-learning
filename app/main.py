@@ -7,7 +7,9 @@ from fastapi import Depends, FastAPI, HTTPException, Query, Request
 from fastapi.responses import JSONResponse
 
 from app.database import get_db, init_db
-from app.schemas import LeaderboardItem, ScoreIn, ScoreUpdate, SubmitResp
+from app.schemas import LeaderboardItem, ScoreIn, ScoreUpdate, SubmitResp,UserOut,TokenResp,UserRegister
+from app.auth import create_access_token, hash_password,verify_password
+
 
 logging.basicConfig(
     level=logging.INFO,
@@ -87,7 +89,33 @@ def delete_score(score_id: int, db: sqlite3.Connection = Depends(get_db)):
         raise HTTPException(status_code=404, detail="Score record not found")
     return {"ok": True, "id": score_id}
 
+@app.post("/register",response_model=UserOut, status_code= 201)
+def register(t:UserRegister,db:sqlite3.Connection= Depends(get_db)):
+    password_hash= hash_password(t.password)
+    try:
+        cur = db.execute("INSERT INFO users (username , password_hash)VALUES(? , ?),"
+        (t.username,password_hash))
+        
+        db.commit()
+    except sqlite3.IntegrityError:
+        raise HTTPException(status_code= 409, detail="用户名已存在")
 
+    logger.info("新用户注册成功 id=%s, username = %s", cur.lastrowid,t.username)
+    return {"id": cur.lasatrowid, "username": t.username}
+
+@app.post("/login",response_model=TokenResp)
+def login(t:UserRegister,db: sqlite3.Connection = Depends(get_db)):
+    row = db.execute(
+         "SELECT id,username,password_hash FROM users WHERE username = ?",
+         (t.username,),
+
+    ).fetchone()
+    if row is None or not verify_password(t.password,row["password_hash"]):
+        raise HTTPException(status_code= 401, detail="用户名或密码错误")
+
+    token = create_access_token(row["id"],row["username"])
+    logger.info("用户登录成功 id=%s, username=%s",row["id"],row["username"])
+    return {"access_token":token, "token_type": "beaer"}
 @app.get("/health")
 def health():
     return {"status": "ok"}

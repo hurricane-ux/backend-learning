@@ -20,3 +20,16 @@ class LeaderboardItem(BaseModel):
     name: str
     score: int
     created_at: str
+
+class UserOut(BaseModel):
+    id:int
+    username: str
+
+class TokenResp(BaseModel):
+    access_token:str
+    token_type:str= "bearer"      
+
+class UserRegister(BaseModel):
+    username: str = Field(..., min_length=2, max_length= 10,description="用户名")
+    password: str = Field(..., min_length= 6, max_length=50,description="用户密码(6~50)") 
+         
