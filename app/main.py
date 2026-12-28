@@ -9,7 +9,7 @@ from fastapi.responses import JSONResponse
 from app.database import get_db, init_db
 from app.schemas import LeaderboardItem, ScoreIn, ScoreUpdate, SubmitResp,UserOut,TokenResp,UserRegister
 from app.auth import create_access_token, hash_password,verify_password
-
+from app.auth import get_current_user
 
 logging.basicConfig(
     level=logging.INFO,
@@ -39,7 +39,7 @@ def global_exception_handler(request: Request, exc: Exception):
 
 
 @app.post("/score", response_model=SubmitResp, status_code=201)
-def submit(t: ScoreIn, db: sqlite3.Connection = Depends(get_db)):
+def submit(t: ScoreIn, db: sqlite3.Connection = Depends(get_db), current_user: dict = Depends(get_current_user)):
     cur = db.execute(
         "INSERT INTO scores (name, score) VALUES (?, ?)",
         (t.name, t.score),
@@ -68,6 +68,7 @@ def update_score(
     score_id: int,
     t: ScoreUpdate,
     db: sqlite3.Connection = Depends(get_db),
+    current_user: dict = Depends(get_current_user),
 ):
     cur = db.execute(
         "UPDATE scores SET score = ? WHERE id = ?",
@@ -81,7 +82,7 @@ def update_score(
 
 
 @app.delete("/score/{score_id}", response_model=SubmitResp)
-def delete_score(score_id: int, db: sqlite3.Connection = Depends(get_db)):
+def delete_score(score_id: int, db: sqlite3.Connection = Depends(get_db),current_user: dict = Depends(get_current_user)):
     cur = db.execute("DELETE FROM scores WHERE id = ?", (score_id,))
     db.commit()
     if cur.rowcount == 0:

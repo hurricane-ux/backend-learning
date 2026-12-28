@@ -38,7 +38,7 @@ def get_current_user(credentials: HTTPAuthorizationCredentials =Depends(security
          raise HTTPException(status_code= 401,detail="token 无效")
     user_id = payload.get("sub")
     username = payload.get("username")
-    if user_id or username is None:
+    if user_id is None or username is None:
         raise HTTPException(status_code=401,detail="token 信息不完整")
     else:return {"id": int(user_id), "username":username}
 
