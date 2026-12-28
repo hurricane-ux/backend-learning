@@ -8,5 +8,6 @@
     "code-runner.fileDirectoryAsCwd": true,
 
     // 新开终端时自动激活虚拟环境
-    "python.terminal.activateEnvironment": true
+    "python.terminal.activateEnvironment": true,
+    "python.terminal.useEnvFile": true
 }

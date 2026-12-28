@@ -22,7 +22,7 @@ def init_db():
         id INTEGER PRIMARY KEY AUTOINCREMENT,
         username TEXT NOT NULL UNIQUE,
         password_hash TEXT NOT NULL,
-        created_at TEXT NUO NULL DEFAULT CURRENT_TIMETIANMP
+        created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
         
         
         )

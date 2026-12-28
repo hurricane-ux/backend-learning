@@ -1,22 +1,25 @@
 import os
-from datetime import datetime ,timedelete,timezone
+from datetime import datetime, timedelta, timezone
 import bcrypt
 import jwt
 from dotenv import load_dotenv
+from fastapi import Depends, HTTPException
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+security = HTTPBearer()
 load_dotenv()
 JWT_SECRET = os.getenv("JWT_SECRET","dev-only-secret-key-please-set-32-bytes")
 JWT_ALGORITHM= "HS256"
 ACCESS_TOKEN_EXPIRE_MINUTES = 60
 
 def hash_password(password:str)->str:
-    hashed = bcrypt.hashpw(password.encode("utf-8"),bcrypt.getsalt())
+    hashed = bcrypt.hashpw(password.encode("utf-8"), bcrypt.gensalt())
     return hashed.decode("utf-8")
 
 def verify_password(password: str, password_hash:str)->bool:
     return bcrypt.checkpw(password.encode("utf-8"),password_hash.encode("utf-8"))
 
 def create_access_token(user_id:int ,username:str) -> str:
-    expire= datetime.now(timezone.utc)+timedelete(minutes=ACCESS_TOKEN_EXPIRE_MINUTES)
+    expire = datetime.now(timezone.utc) + timedelta(minutes=ACCESS_TOKEN_EXPIRE_MINUTES)
     payload = {
         "sub": str(user_id),
         "username":username,
@@ -24,3 +27,18 @@ def create_access_token(user_id:int ,username:str) -> str:
 
     }
     return jwt.encode(payload, JWT_SECRET,algorithm=JWT_ALGORITHM)
+
+def get_current_user(credentials: HTTPAuthorizationCredentials =Depends(security) ):
+    token = credentials.credentials
+    try :
+        payload = jwt.decode(token, JWT_SECRET,algorithms=[JWT_ALGORITHM])
+    except jwt.ExpiredSignatureError:   
+        raise HTTPException(status_code=401,detail="Token已过期")
+    except jwt.InvalidTokenError :
+         raise HTTPException(status_code= 401,detail="token 无效")
+    user_id = payload.get("sub")
+    username = payload.get("username")
+    if user_id or username is None:
+        raise HTTPException(status_code=401,detail="token 信息不完整")
+    else:return {"id": int(user_id), "username":username}
+
