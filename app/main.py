@@ -10,6 +10,7 @@ from app.database import get_db, init_db
 from app.schemas import LeaderboardItem, ScoreIn, ScoreUpdate, SubmitResp,UserOut,TokenResp,UserRegister
 from app.auth import create_access_token, hash_password,verify_password
 from app.auth import get_current_user
+from fastapi.middleware.cors import CORSMiddleware
 
 logging.basicConfig(
     level=logging.INFO,
@@ -27,6 +28,13 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(lifespan=lifespan)
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["http://127.0.0.1:5500", "http://localhost:5500"],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 
 
 @app.exception_handler(Exception)
