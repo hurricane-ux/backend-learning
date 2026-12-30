@@ -11,6 +11,7 @@ from app.schemas import LeaderboardItem, ScoreIn, ScoreUpdate, SubmitResp,UserOu
 from app.auth import create_access_token, hash_password,verify_password
 from app.auth import get_current_user
 from fastapi.middleware.cors import CORSMiddleware
+from app.auth import require_admin
 
 logging.basicConfig(
     level=logging.INFO,
@@ -76,12 +77,12 @@ def update_score(
     score_id: int,
     t: ScoreUpdate,
     db: sqlite3.Connection = Depends(get_db),
-    current_user: dict = Depends(get_current_user),
+    current_user: dict = Depends(require_admin),
 ):
     row = db.execute("SELECT user_id FROM scores WHERE id = ?",(score_id,)).fetchone()
     if row is None:
             raise HTTPException(status_code=404,detail="该记录不存在")
-    if row["user_id"]!= current_user["id"]:
+    #if row["user_id"]!= current_user["id"]:
             logger.warning("有用户 user_id=%s擅自修改",current_user["id"])
             raise HTTPException(status_code=403,detail="无权修改别人分数") 
     cur = db.execute(
@@ -99,11 +100,11 @@ def update_score(
 
 
 @app.delete("/score/{score_id}", response_model=SubmitResp)
-def delete_score(score_id: int, db: sqlite3.Connection = Depends(get_db),current_user: dict = Depends(get_current_user)):
+def delete_score(score_id: int, db: sqlite3.Connection = Depends(get_db),current_user: dict = Depends(require_admin)):
     row = db.execute("SELECT user_id FROM scores WHERE id = ?",(score_id,)).fetchone()
     if row is None:
         raise HTTPException(status_code=404,detail="该记录不存在")
-    if row["user_id"] != current_user["id"]:
+   # if row["user_id"] != current_user["id"]:
         logger.warning("有用户id=%s擅自删除",current_user["id"])
         raise HTTPException(status_code=403,detail="删除他人记录")
     cur = db.execute("DELETE FROM scores WHERE id = ?", (score_id,))
@@ -134,7 +135,7 @@ def register(t:UserRegister,db:sqlite3.Connection= Depends(get_db)):
 @app.post("/login",response_model=TokenResp)
 def login(t:UserRegister,db: sqlite3.Connection = Depends(get_db)):
     row = db.execute(
-         "SELECT id,username,password_hash FROM users WHERE username = ?",
+         "SELECT id,username,password_hash,role FROM users WHERE username = ?",
          (t.username,),
 
     ).fetchone()
@@ -142,7 +143,7 @@ def login(t:UserRegister,db: sqlite3.Connection = Depends(get_db)):
     if row is None or not verify_password(t.password,row["password_hash"]):
         raise HTTPException(status_code= 401, detail="用户名或密码错误")
 
-    token = create_access_token(row["id"],row["username"])
+    token = create_access_token(row["id"],row["username"],row["role"])
     logger.info("用户登录成功 id=%s, username=%s",row["id"],row["username"])
     return {"access_token": token, "token_type": "bearer"}
 

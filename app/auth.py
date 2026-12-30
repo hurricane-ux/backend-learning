@@ -18,12 +18,13 @@ def hash_password(password:str)->str:
 def verify_password(password: str, password_hash:str)->bool:
     return bcrypt.checkpw(password.encode("utf-8"),password_hash.encode("utf-8"))
 
-def create_access_token(user_id:int ,username:str) -> str:
+def create_access_token(user_id:int ,username:str,role :str) -> str:
     expire = datetime.now(timezone.utc) + timedelta(minutes=ACCESS_TOKEN_EXPIRE_MINUTES)
     payload = {
         "sub": str(user_id),
         "username":username,
         "exp":expire,
+        "role":role,
 
     }
     return jwt.encode(payload, JWT_SECRET,algorithm=JWT_ALGORITHM)
@@ -38,7 +39,11 @@ def get_current_user(credentials: HTTPAuthorizationCredentials =Depends(security
          raise HTTPException(status_code= 401,detail="token 无效")
     user_id = payload.get("sub")
     username = payload.get("username")
-    if user_id is None or username is None:
+    role = payload.get("role")
+    if user_id is None or username is None or role is None:
         raise HTTPException(status_code=401,detail="token 信息不完整")
-    else:return {"id": int(user_id), "username":username}
-
+    else:return {"id": int(user_id), "username":username,"role":role}
+def require_admin(current_user:dict = Depends(get_current_user)):
+    if current_user["role"]!= "admin":
+        raise HTTPException(status_code=403,detail="仅管理员可操作")
+    return current_user
