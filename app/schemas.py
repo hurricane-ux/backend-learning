@@ -2,7 +2,7 @@ from pydantic import BaseModel, Field
 
 
 class ScoreIn(BaseModel):
-    name: str = Field(..., min_length=1, max_length=10, description="玩家昵称")
+    
     score: int = Field(..., ge=0, le=1000, description="单局得分")
 
 
@@ -32,4 +32,3 @@ class TokenResp(BaseModel):
 class UserRegister(BaseModel):
     username: str = Field(..., min_length=2, max_length= 10,description="用户名")
     password: str = Field(..., min_length= 6, max_length=50,description="用户密码(6~50)") 
-         

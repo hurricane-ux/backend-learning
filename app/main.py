@@ -41,11 +41,11 @@ def global_exception_handler(request: Request, exc: Exception):
 @app.post("/score", response_model=SubmitResp, status_code=201)
 def submit(t: ScoreIn, db: sqlite3.Connection = Depends(get_db), current_user: dict = Depends(get_current_user)):
     cur = db.execute(
-        "INSERT INTO scores (name, score) VALUES (?, ?)",
-        (t.name, t.score),
+        "INSERT INTO scores (user_id,name, score) VALUES (?,?, ?)",
+        (current_user["id"],current_user["username"], t.score),
     )
     db.commit()
-    logger.info("新增分数记录 id=%s, name=%s, score=%s", cur.lastrowid, t.name, t.score)
+    logger.info("新增分数记录 id=%s, name=%s, score=%s", cur.lastrowid, current_user["username"], t.score)
     return {"ok": True, "id": cur.lastrowid}
 
 
@@ -70,24 +70,41 @@ def update_score(
     db: sqlite3.Connection = Depends(get_db),
     current_user: dict = Depends(get_current_user),
 ):
+    row = db.execute("SELECT user_id FROM scores WHERE id = ?",(score_id,)).fetchone()
+    if row is None:
+            raise HTTPException(status_code=404,detail="该记录不存在")
+    if row["user_id"]!= current_user["id"]:
+            logger.warning("有用户 user_id=%s擅自修改",current_user["id"])
+            raise HTTPException(status_code=403,detail="无权修改别人分数") 
     cur = db.execute(
         "UPDATE scores SET score = ? WHERE id = ?",
         (t.score, score_id),
     )
+    
     db.commit()
     if cur.rowcount == 0:
         logger.warning("尝试修改不存在的记录 id=%s", score_id)
         raise HTTPException(status_code=404, detail="Score record not found")
+    
     return {"ok": True, "id": score_id}
+    
 
 
 @app.delete("/score/{score_id}", response_model=SubmitResp)
 def delete_score(score_id: int, db: sqlite3.Connection = Depends(get_db),current_user: dict = Depends(get_current_user)):
+    row = db.execute("SELECT user_id FROM scores WHERE id = ?",(score_id,)).fetchone()
+    if row is None:
+        raise HTTPException(status_code=404,detail="该记录不存在")
+    if row["user_id"] != current_user["id"]:
+        logger.warning("有用户id=%s擅自删除",current_user["id"])
+        raise HTTPException(status_code=403,detail="删除他人记录")
     cur = db.execute("DELETE FROM scores WHERE id = ?", (score_id,))
     db.commit()
     if cur.rowcount == 0:
         logger.warning("尝试删除不存在的记录 id=%s", score_id)
         raise HTTPException(status_code=404, detail="Score record not found")
+    
+    
     return {"ok": True, "id": score_id}
 
 @app.post("/register",response_model=UserOut, status_code= 201)

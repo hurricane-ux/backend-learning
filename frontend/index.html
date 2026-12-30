@@ -1,0 +1,842 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>钓鱼排行榜 · 前后端联调工作台</title>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --bg-elev: #111a2e;
+      --card: rgba(17, 26, 46, 0.85);
+      --border: rgba(148, 163, 184, 0.16);
+      --border-strong: rgba(56, 189, 248, 0.45);
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-2: #6366f1;
+      --ok: #22c55e;
+      --warn: #f59e0b;
+      --err: #ef4444;
+      --radius: 14px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+      background:
+        radial-gradient(900px 500px at 10% -10%, rgba(56, 189, 248, 0.15), transparent 60%),
+        radial-gradient(800px 450px at 90% 0%, rgba(99, 102, 241, 0.16), transparent 60%),
+        var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      line-height: 1.5;
+      padding: 24px 16px 48px;
+    }
+
+    .container {
+      max-width: 1120px;
+      margin: 0 auto;
+    }
+
+    /* 顶部栏 */
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 20px;
+      padding: 14px 20px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      backdrop-filter: blur(12px);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .brand-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 10px;
+      display: grid;
+      place-items: center;
+      font-size: 20px;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      box-shadow: 0 6px 20px rgba(56, 189, 248, 0.25);
+    }
+    .brand h1 { font-size: 18px; font-weight: 700; letter-spacing: 0.2px; }
+    .brand p { font-size: 12px; color: var(--muted); }
+
+    .header-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      border: 1px solid var(--border);
+      background: rgba(15, 23, 42, 0.7);
+      color: var(--muted);
+    }
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--muted);
+    }
+    .dot.ok { background: var(--ok); box-shadow: 0 0 8px var(--ok); }
+    .dot.err { background: var(--err); box-shadow: 0 0 8px var(--err); }
+
+    /* 主布局 */
+    .grid {
+      display: grid;
+      grid-template-columns: 360px 1fr;
+      gap: 18px;
+      align-items: start;
+    }
+    @media (max-width: 880px) {
+      .grid { grid-template-columns: 1fr; }
+    }
+
+    .stack { display: flex; flex-direction: column; gap: 18px; }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px 20px;
+      backdrop-filter: blur(12px);
+    }
+
+    .card-title {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 14px;
+      font-size: 15px;
+      font-weight: 600;
+    }
+    .tag {
+      font-size: 11px;
+      font-weight: 500;
+      padding: 2px 8px;
+      border-radius: 6px;
+      background: rgba(56, 189, 248, 0.12);
+      color: var(--accent);
+      border: 1px solid rgba(56, 189, 248, 0.25);
+    }
+    .tag.lock {
+      background: rgba(245, 158, 11, 0.12);
+      color: var(--warn);
+      border-color: rgba(245, 158, 11, 0.3);
+    }
+
+    /* Tabs */
+    .tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      background: rgba(15, 23, 42, 0.7);
+      padding: 4px;
+      border-radius: 10px;
+      margin-bottom: 14px;
+      border: 1px solid var(--border);
+    }
+    .tab {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      padding: 8px;
+      border-radius: 7px;
+      cursor: pointer;
+      font-size: 13px;
+      font-weight: 600;
+      transition: 0.15s;
+    }
+    .tab.active {
+      background: linear-gradient(135deg, rgba(56, 189, 248, 0.22), rgba(99, 102, 241, 0.22));
+      color: #fff;
+      border: 1px solid rgba(56, 189, 248, 0.35);
+    }
+
+    /* 表单 */
+    .field { margin-bottom: 12px; }
+    .field label {
+      display: block;
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 5px;
+    }
+    input[type="text"], input[type="password"], input[type="number"] {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: rgba(15, 23, 42, 0.85);
+      color: var(--text);
+      font-size: 14px;
+      outline: none;
+      transition: 0.15s;
+    }
+    input:focus {
+      border-color: var(--border-strong);
+      box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.12);
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 10px 14px;
+      border-radius: 9px;
+      border: 1px solid transparent;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: 0.15s;
+      color: #fff;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+    }
+    .btn:hover:not(:disabled) { filter: brightness(1.08); transform: translateY(-1px); }
+    .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+    .btn.full { width: 100%; }
+    .btn.ghost {
+      background: rgba(15, 23, 42, 0.7);
+      border-color: var(--border);
+      color: var(--text);
+    }
+    .btn.danger {
+      background: rgba(239, 68, 68, 0.15);
+      border-color: rgba(239, 68, 68, 0.35);
+      color: #fca5a5;
+    }
+    .btn.sm { padding: 5px 9px; font-size: 12px; border-radius: 7px; }
+
+    /* Toast / 消息条 */
+    .notice {
+      margin-bottom: 16px;
+      padding: 11px 14px;
+      border-radius: 10px;
+      font-size: 13px;
+      border: 1px solid var(--border);
+      background: rgba(15, 23, 42, 0.85);
+      display: none;
+    }
+    .notice.show { display: block; }
+    .notice.ok { border-color: rgba(34, 197, 94, 0.45); background: rgba(34, 197, 94, 0.1); color: #86efac; }
+    .notice.err { border-color: rgba(239, 68, 68, 0.45); background: rgba(239, 68, 68, 0.1); color: #fca5a5; }
+    .notice.warn { border-color: rgba(245, 158, 11, 0.45); background: rgba(245, 158, 11, 0.1); color: #fcd34d; }
+
+    /* JWT 解码卡片 */
+    .jwt-box {
+      background: rgba(2, 6, 23, 0.65);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 12px;
+      color: #cbd5e1;
+      overflow-x: auto;
+      white-space: pre-wrap;
+      word-break: break-all;
+      margin-top: 8px;
+    }
+    .jwt-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 8px;
+    }
+
+    /* 排行榜表格 */
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td {
+      padding: 11px 10px;
+      text-align: left;
+      border-bottom: 1px solid var(--border);
+    }
+    th {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      color: var(--muted);
+      font-weight: 600;
+    }
+    tr:last-child td { border-bottom: none; }
+    tbody tr:hover { background: rgba(56, 189, 248, 0.05); }
+    .score-num {
+      font-weight: 700;
+      font-size: 15px;
+      color: var(--accent);
+      font-variant-numeric: tabular-nums;
+    }
+    .actions { display: flex; gap: 6px; }
+    .empty {
+      text-align: center;
+      padding: 36px 12px;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .row-inline {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+
+    /* 实时请求监视器 */
+    .inspector { margin-top: 18px; }
+    .log-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      max-height: 360px;
+      overflow-y: auto;
+    }
+    .log-item {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: rgba(2, 6, 23, 0.6);
+      padding: 10px 12px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 12px;
+    }
+    .log-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+    .method {
+      font-weight: 700;
+      padding: 1px 6px;
+      border-radius: 5px;
+      font-size: 11px;
+      background: rgba(99, 102, 241, 0.25);
+      color: #c7d2fe;
+    }
+    .status {
+      font-weight: 700;
+      padding: 1px 6px;
+      border-radius: 5px;
+      font-size: 11px;
+    }
+    .s-2xx { background: rgba(34, 197, 94, 0.2); color: #86efac; }
+    .s-4xx { background: rgba(245, 158, 11, 0.2); color: #fcd34d; }
+    .s-err { background: rgba(239, 68, 68, 0.2); color: #fca5a5; }
+    .log-detail { color: var(--muted); white-space: pre-wrap; word-break: break-all; }
+    .log-detail strong { color: #e2e8f0; font-weight: 600; }
+
+    .hint {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 8px;
+    }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- 顶部栏 -->
+    <header>
+      <div class="brand">
+        <div class="brand-icon">🎣</div>
+        <div>
+          <h1>钓鱼排行榜 · 前后端联调工作台</h1>
+          <p>纯 HTML + JS 直连你的 FastAPI 后端（<span id="apiBaseLabel">http://127.0.0.1:8000</span>）</p>
+        </div>
+      </div>
+      <div class="header-right">
+        <div class="pill">
+          <span id="healthDot" class="dot"></span>
+          <span id="healthText">检测后端中...</span>
+        </div>
+        <button class="btn ghost sm" id="btnCheckHealth">检测 /health</button>
+      </div>
+    </header>
+
+    <!-- 全局提示条 -->
+    <div id="notice" class="notice"></div>
+
+    <div class="grid">
+      <!-- 左列：登录/注册 + Token 解剖 + 提交分数 -->
+      <div class="stack">
+        <!-- 认证卡片 -->
+        <section class="card" id="authCard">
+          <div class="card-title">
+            <span>账号认证</span>
+            <span class="tag">公开接口</span>
+          </div>
+
+          <div id="loggedOutView">
+            <div class="tabs">
+              <button class="tab active" data-mode="login" id="tabLogin">登录 /login</button>
+              <button class="tab" data-mode="register" id="tabRegister">注册 /register</button>
+            </div>
+            <form id="authForm">
+              <div class="field">
+                <label for="username">用户名（2~10 字符）</label>
+                <input id="username" type="text" placeholder="例如：Yu 或 Bob" required minlength="2" maxlength="10" />
+              </div>
+              <div class="field">
+                <label for="password">密码（6~50 字符）</label>
+                <input id="password" type="password" placeholder="至少 6 位" required minlength="6" maxlength="50" />
+              </div>
+              <button class="btn full" type="submit" id="authSubmitBtn">登录并获取 Token</button>
+            </form>
+            <p class="hint">登录成功后，前端会把后端返回的 <code>access_token</code> 存进 <code>localStorage</code>。</p>
+          </div>
+
+          <div id="loggedInView" class="hidden">
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+              <div>
+                <div style="font-size:12px; color:var(--muted);">当前登录用户</div>
+                <div style="font-size:18px; font-weight:700;" id="currentUserName">-</div>
+              </div>
+              <button class="btn danger sm" id="btnLogout">退出登录</button>
+            </div>
+            <div class="jwt-meta">
+              <span>JWT 中间段（Payload）实时解码：</span>
+              <span id="tokenCountdown" style="color:var(--accent);">--</span>
+            </div>
+            <div class="jwt-box" id="jwtPayloadBox">{}</div>
+            <p class="hint">这证明了 JWT 中间段只是 <strong>Base64 编码</strong>，前端不拿密钥也能读出内容——所以绝不能在里面放密码。</p>
+          </div>
+        </section>
+
+        <!-- 提交分数卡片 -->
+        <section class="card">
+          <div class="card-title">
+            <span>提交分数</span>
+            <span class="tag lock">🔒 需要 Token</span>
+          </div>
+          <form id="scoreForm">
+            <div class="field">
+              <label for="scoreInput">本局得分（0~1000）</label>
+              <input id="scoreInput" type="number" min="0" max="1000" placeholder="例如：120" required />
+            </div>
+            <button class="btn full" type="submit" id="scoreSubmitBtn">POST /score 提交</button>
+          </form>
+          <p class="hint">注意这里<strong>没有“用户名”输入框</strong>！后端会自己从请求头的 <code>Authorization: Bearer ...</code> 里解析出你是谁，防止冒名顶替。</p>
+        </section>
+      </div>
+
+      <!-- 右列：排行榜 -->
+      <section class="card">
+        <div class="card-title">
+          <span>🏆 排行榜（GET /leaderboard）</span>
+          <div class="row-inline">
+            <span class="tag">公开可读</span>
+            <button class="btn ghost sm" id="btnRefresh">刷新</button>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>排名</th>
+                <th>ID</th>
+                <th>玩家</th>
+                <th>分数</th>
+                <th>时间 (UTC)</th>
+                <th>操作 🔒</th>
+              </tr>
+            </thead>
+            <tbody id="leaderboardBody">
+              <tr><td colspan="6" class="empty">加载中...</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="hint">
+          试试用 <strong>Bob</strong> 登录去点 <strong>Yu</strong> 那一行的「改分 / 删除」，亲眼看后端怎么返回 <code>403</code>；也可以在退出登录后点「刷新」，验证排行榜公开可读。
+        </p>
+      </section>
+    </div>
+
+    <!-- 底部：实时网络请求监视器（学习核心） -->
+    <section class="card inspector">
+      <div class="card-title">
+        <span>🔍 实时请求监视器（看清每次前后端对话）</span>
+        <button class="btn ghost sm" id="btnClearLog">清空日志</button>
+      </div>
+      <div class="log-list" id="logList">
+        <div class="empty" style="padding:18px;">还没有发起请求。</div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    // ====== 1. 配置 ======
+    const API_BASE = "http://127.0.0.1:8000";
+    const TOKEN_KEY = "fish_game_access_token";
+
+    let authMode = "login";
+    let countdownTimer = null;
+
+    // ====== 2. DOM 引用 ======
+    const $ = (id) => document.getElementById(id);
+    const noticeEl = $("notice");
+    const logListEl = $("logList");
+
+    // ====== 3. 工具函数 ======
+    function showNotice(msg, type = "ok") {
+      noticeEl.textContent = msg;
+      noticeEl.className = `notice show ${type}`;
+    }
+
+    // 防 XSS：不直接拼 innerHTML，使用纯文本节点
+    function escapeText(str) {
+      const div = document.createElement("div");
+      div.textContent = str ?? "";
+      return div.innerHTML;
+    }
+
+    function getToken() {
+      return localStorage.getItem(TOKEN_KEY);
+    }
+
+    function decodeJwtPayload(token) {
+      try {
+        const part = token.split(".")[1];
+        const base64 = part.replace(/-/g, "+").replace(/_/g, "/");
+        const padded = base64 + "=".repeat((4 - (base64.length % 4)) % 4);
+        const binary = atob(padded);
+        const bytes = Uint8Array.from(binary, (c) => c.charCodeAt(0));
+        return JSON.parse(new TextDecoder().decode(bytes));
+      } catch {
+        return null;
+      }
+    }
+
+    function appendLog({ method, path, headers, body, status, resp, error }) {
+      if (logListEl.querySelector(".empty")) {
+        logListEl.innerHTML = "";
+      }
+      const item = document.createElement("div");
+      item.className = "log-item";
+
+      const head = document.createElement("div");
+      head.className = "log-head";
+
+      const m = document.createElement("span");
+      m.className = "method";
+      m.textContent = method;
+
+      const p = document.createElement("span");
+      p.textContent = API_BASE + path;
+
+      const s = document.createElement("span");
+      s.className = "status " + (error ? "s-err" : status >= 400 ? "s-4xx" : "s-2xx");
+      s.textContent = error ? "NETWORK / CORS ERROR" : `HTTP ${status}`;
+
+      const t = document.createElement("span");
+      t.style.color = "var(--muted)";
+      t.style.marginLeft = "auto";
+      t.textContent = new Date().toLocaleTimeString();
+
+      head.append(m, p, s, t);
+
+      const detail = document.createElement("div");
+      detail.className = "log-detail";
+      const lines = [];
+      if (headers && headers.Authorization) {
+        const shortTok = headers.Authorization.slice(0, 36) + "...";
+        lines.push(`请求头: Authorization: ${shortTok}`);
+      } else {
+        lines.push("请求头: （未携带 Authorization）");
+      }
+      if (body !== undefined) {
+        lines.push(`请求体: ${JSON.stringify(body)}`);
+      }
+      if (error) {
+        lines.push(`错误: ${error}（如果是网页跨域被拦，请按 F12 看 Console 里的 CORS 报错！）`);
+      } else {
+        lines.push(`响应体: ${JSON.stringify(resp)}`);
+      }
+      detail.textContent = lines.join("\n");
+
+      item.append(head, detail);
+      logListEl.prepend(item);
+    }
+
+    // 统一请求封装（类似真实前端项目里的 axios 拦截器）
+    async function apiFetch(path, { method = "GET", body, auth = false } = {}) {
+      const headers = {};
+      if (body !== undefined) headers["Content-Type"] = "application/json";
+      if (auth) {
+        const token = getToken();
+        if (token) headers["Authorization"] = `Bearer ${token}`;
+      }
+
+      try {
+        const res = await fetch(API_BASE + path, {
+          method,
+          headers,
+          body: body !== undefined ? JSON.stringify(body) : undefined,
+        });
+        let data = null;
+        try {
+          data = await res.json();
+        } catch {
+          data = null;
+        }
+        appendLog({ method, path, headers, body, status: res.status, resp: data });
+
+        // 统一 401 处理：只有在需要登录的接口上才自动退出
+        if (auth && res.status === 401) {
+          localStorage.removeItem(TOKEN_KEY);
+          renderAuthState();
+          showNotice(`401：${data?.detail || "未登录或 Token 已过期"}，请重新登录！`, "err");
+        }
+        return { ok: res.ok, status: res.status, data };
+      } catch (err) {
+        appendLog({ method, path, headers, body, error: err.message });
+        showNotice("请求被浏览器拦下或后端未启动（打开 F12 → Console 看是不是 CORS 跨域报错！）", "err");
+        return { ok: false, status: 0, data: null, networkError: true };
+      }
+    }
+
+    function formatError(data, fallback) {
+      if (!data) return fallback;
+      if (typeof data.detail === "string") return data.detail;
+      if (Array.isArray(data.detail)) {
+        return data.detail.map((d) => `${d.loc?.slice(-1)[0]}: ${d.msg}`).join("；");
+      }
+      return fallback;
+    }
+
+    // ====== 4. UI 渲染 ======
+    function renderAuthState() {
+      if (countdownTimer) {
+        clearInterval(countdownTimer);
+        countdownTimer = null;
+      }
+      const token = getToken();
+      const payload = token ? decodeJwtPayload(token) : null;
+
+      if (!token || !payload) {
+        $("loggedOutView").classList.remove("hidden");
+        $("loggedInView").classList.add("hidden");
+        return;
+      }
+
+      $("loggedOutView").classList.add("hidden");
+      $("loggedInView").classList.remove("hidden");
+      $("currentUserName").textContent = `${payload.username} (id=${payload.sub})`;
+      $("jwtPayloadBox").textContent = JSON.stringify(payload, null, 2);
+
+      const tick = () => {
+        const left = Math.floor(payload.exp - Date.now() / 1000);
+        if (left <= 0) {
+          $("tokenCountdown").textContent = "已过期（再调写接口会触发 401）";
+          $("tokenCountdown").style.color = "var(--err)";
+        } else {
+          const m = Math.floor(left / 60);
+          const s = left % 60;
+          $("tokenCountdown").textContent = `剩余 ${m}分${String(s).padStart(2, "0")}秒`;
+          $("tokenCountdown").style.color = "var(--accent)";
+        }
+      };
+      tick();
+      countdownTimer = setInterval(tick, 1000);
+    }
+
+    async function checkHealth() {
+      const dot = $("healthDot");
+      const text = $("healthText");
+      const res = await apiFetch("/health");
+      if (res.ok && res.data?.status === "ok") {
+        dot.className = "dot ok";
+        text.textContent = "后端在线";
+      } else {
+        dot.className = "dot err";
+        text.textContent = "连不上后端（检查服务或 CORS）";
+      }
+    }
+
+    async function loadLeaderboard() {
+      const tbody = $("leaderboardBody");
+      tbody.innerHTML = `<tr><td colspan="6" class="empty">加载中...</td></tr>`;
+      const res = await apiFetch("/leaderboard?limit=50&offset=0");
+      if (!res.ok) {
+        tbody.innerHTML = `<tr><td colspan="6" class="empty">获取排行榜失败（查看下方监视器）</td></tr>`;
+        return;
+      }
+      const rows = res.data || [];
+      if (rows.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="6" class="empty">暂无分数记录，登录提交第一条吧！</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = "";
+      rows.forEach((row, idx) => {
+        const tr = document.createElement("tr");
+        const medal = idx === 0 ? "🥇" : idx === 1 ? "🥈" : idx === 2 ? "🥉" : `#${idx + 1}`;
+        tr.innerHTML = `
+          <td>${medal}</td>
+          <td>${escapeText(String(row.id))}</td>
+          <td>${escapeText(row.name)}</td>
+          <td class="score-num">${escapeText(String(row.score))}</td>
+          <td style="color:var(--muted); font-size:12px;">${escapeText(row.created_at)}</td>
+          <td><div class="actions"></div></td>
+        `;
+        const actions = tr.querySelector(".actions");
+
+        const editBtn = document.createElement("button");
+        editBtn.className = "btn ghost sm";
+        editBtn.textContent = "改分";
+        editBtn.onclick = () => handleEdit(row);
+
+        const delBtn = document.createElement("button");
+        delBtn.className = "btn danger sm";
+        delBtn.textContent = "删除";
+        delBtn.onclick = () => handleDelete(row);
+
+        actions.append(editBtn, delBtn);
+        tbody.appendChild(tr);
+      });
+    }
+
+    // ====== 5. 事件处理 ======
+    $("tabLogin").onclick = () => {
+      authMode = "login";
+      $("tabLogin").classList.add("active");
+      $("tabRegister").classList.remove("active");
+      $("authSubmitBtn").textContent = "登录并获取 Token";
+    };
+
+    $("tabRegister").onclick = () => {
+      authMode = "register";
+      $("tabRegister").classList.add("active");
+      $("tabLogin").classList.remove("active");
+      $("authSubmitBtn").textContent = "注册新账号";
+    };
+
+    $("authForm").onsubmit = async (e) => {
+      e.preventDefault();
+      const btn = $("authSubmitBtn");
+      const username = $("username").value.trim();
+      const password = $("password").value;
+      btn.disabled = true;
+
+      try {
+        if (authMode === "register") {
+          const res = await apiFetch("/register", {
+            method: "POST",
+            body: { username, password },
+          });
+          if (res.ok) {
+            showNotice(`注册成功！用户 id=${res.data.id}，正在为你切到登录...`, "ok");
+            $("tabLogin").click();
+          } else if (!res.networkError) {
+            showNotice(`注册失败（${res.status}）：${formatError(res.data, "未知错误")}`, "err");
+          }
+        } else {
+          const res = await apiFetch("/login", {
+            method: "POST",
+            body: { username, password },
+          });
+          if (res.ok && res.data?.access_token) {
+            localStorage.setItem(TOKEN_KEY, res.data.access_token);
+            renderAuthState();
+            showNotice("登录成功！access_token 已保存到 localStorage。", "ok");
+          } else if (!res.networkError) {
+            showNotice(`登录失败（${res.status}）：${formatError(res.data, "用户名或密码错误")}`, "err");
+          }
+        }
+      } finally {
+        btn.disabled = false;
+      }
+    };
+
+    $("btnLogout").onclick = () => {
+      localStorage.removeItem(TOKEN_KEY);
+      renderAuthState();
+      showNotice("已退出登录（本地 Token 已清除）。", "warn");
+    };
+
+    $("scoreForm").onsubmit = async (e) => {
+      e.preventDefault();
+      const btn = $("scoreSubmitBtn");
+      const score = Number($("scoreInput").value);
+      btn.disabled = true;
+      try {
+        const res = await apiFetch("/score", {
+          method: "POST",
+          body: { score },
+          auth: true,
+        });
+        if (res.ok) {
+          showNotice(`提交成功！新记录 id=${res.data.id}`, "ok");
+          $("scoreInput").value = "";
+          await loadLeaderboard();
+        } else if (!res.networkError && res.status !== 401) {
+          showNotice(`提交失败（${res.status}）：${formatError(res.data, "提交失败")}`, "err");
+        }
+      } finally {
+        btn.disabled = false;
+      }
+    };
+
+    async function handleEdit(row) {
+      const val = prompt(`输入 id=${row.id}（${row.name}）的新分数（0~1000）：`, String(row.score));
+      if (val === null) return;
+      const score = Number(val);
+      const res = await apiFetch(`/score/${row.id}`, {
+        method: "PATCH",
+        body: { score },
+        auth: true,
+      });
+      if (res.ok) {
+        showNotice(`修改成功（id=${row.id} → ${score}）`, "ok");
+        await loadLeaderboard();
+      } else if (!res.networkError && res.status !== 401) {
+        showNotice(`修改被拒（${res.status}）：${formatError(res.data, "无权操作")}`, "err");
+      }
+    }
+
+    async function handleDelete(row) {
+      const res = await apiFetch(`/score/${row.id}`, {
+        method: "DELETE",
+        auth: true,
+      });
+      if (res.ok) {
+        showNotice(`删除成功（id=${row.id}）`, "ok");
+        await loadLeaderboard();
+      } else if (!res.networkError && res.status !== 401) {
+        showNotice(`删除被拒（${res.status}）：${formatError(res.data, "无权操作")}`, "err");
+      }
+    }
+
+    $("btnRefresh").onclick = loadLeaderboard;
+    $("btnCheckHealth").onclick = checkHealth;
+    $("btnClearLog").onclick = () => {
+      logListEl.innerHTML = `<div class="empty" style="padding:18px;">日志已清空。</div>`;
+    };
+
+    // ====== 6. 页面启动初始化 ======
+    renderAuthState();
+    checkHealth();
+    loadLeaderboard();
+  </script>
+</body>
+</html>
